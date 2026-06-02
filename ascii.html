@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Converter - HiddenARC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass {
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .animated-blob {
+      filter: blur(40px);
+      z-index: -1;
+      animation: float 20s infinite alternate;
+    }
+    @keyframes float {
+      from { transform: translate(0, 0); }
+      to { transform: translate(60px, 30px); }
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 overflow-x-hidden min-height-screen">
+
+  <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
+    <div class="animated-blob absolute top-[-5%] right-[-5%] w-[450px] h-[450px] bg-emerald-100 rounded-full opacity-60"></div>
+    <div class="animated-blob absolute bottom-[-5%] left-[-5%] w-[450px] h-[450px] bg-teal-50 rounded-full opacity-60" style="animation-delay: -4s;"></div>
+  </div>
+
+  <header class="sticky top-0 z-50 px-6 py-4">
+    <nav class="max-w-6xl mx-auto glass rounded-[2rem] px-8 py-4 flex justify-between items-center shadow-lg shadow-emerald-900/5">
+      <a href="index.html" class="flex items-center gap-2 text-slate-600 hover:text-emerald-600 font-semibold px-4 py-2 rounded-full hover:bg-emerald-50 transition">
+        <i class="fas fa-arrow-left text-sm"></i>
+        <span class="hidden sm:inline">Back</span>
+      </a>
+
+      <a href="index.html" class="text-2xl font-extrabold flex items-center gap-3 tracking-tight group">
+        <div class="bg-emerald-500 text-white w-10 h-10 rounded-xl flex items-center justify-center group-hover:rotate-12 transition-transform">
+          <i class="fas fa-shield-halved"></i>
+        </div>
+        <span class="bg-clip-text text-transparent bg-gradient-to-r from-emerald-600 to-teal-600">HiddenARC</span>
+      </a>
+
+      <div class="relative">
+        <button onclick="toggleToolsDropdown()" class="flex items-center gap-2 font-semibold hover:text-emerald-600 transition bg-white/50 px-4 py-2 rounded-full border border-slate-200">
+          Tools <i id="dropdownIcon" class="fas fa-chevron-down text-xs transition-transform duration-300"></i>
+        </button>
+        <div id="toolsDropdownMenu" class="hidden absolute right-0 mt-4 w-56 glass rounded-2xl shadow-xl py-2 border border-slate-200 overflow-hidden">
+          <a href="ascii.html" class="flex items-center gap-3 px-4 py-3 hover:bg-emerald-50 transition"><i class="fas fa-font text-emerald-500"></i> ASCII Converter</a>
+          <a href="rc4.html" class="flex items-center gap-3 px-4 py-3 hover:bg-emerald-50 transition"><i class="fas fa-lock text-amber-500"></i> RC4 Encryption</a>
+          <a href="steganography.html" class="flex items-center gap-3 px-4 py-3 hover:bg-emerald-50 transition"><i class="fas fa-image text-purple-500"></i> Steganography</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6 py-12">
+    <div class="text-center mb-10">
+      <span class="bg-emerald-50 text-emerald-700 px-6 py-2.5 rounded-full font-bold text-sm tracking-wide border border-emerald-100">
+        <i class="fas fa-font mr-2"></i>ASCII CONVERTER
+      </span>
+    </div>
+    
+    <div class="glass p-8 md:p-10 rounded-[2.5rem] shadow-2xl shadow-slate-200/80">
+      <div class="flex flex-col sm:flex-row justify-center items-center gap-6 mb-10">
+        <div class="w-full sm:w-auto">
+          <span class="block text-slate-400 font-semibold mb-2 text-sm uppercase tracking-wider ml-1">From</span>
+          <select id="fromSelect" onchange="updateLabel()" class="w-full sm:w-64 p-4 bg-white/80 border border-slate-200 rounded-2xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-base font-medium shadow-sm">
+            <option value="decimal" selected>Decimal</option>
+            <option value="binary">Binary</option>
+            <option value="octal">Octal</option>
+            <option value="hex">Hex</option>
+            <option value="text">Text</option>
+          </select>
+        </div>
+
+        <div class="hidden sm:flex bg-emerald-50 text-emerald-600 w-12 h-12 rounded-full items-center justify-center mt-6">
+          <i class="fas fa-right-left"></i>
+        </div>
+
+        <div class="w-full sm:w-auto">
+          <span class="block text-slate-400 font-semibold mb-2 text-sm uppercase tracking-wider ml-1">To</span>
+          <select id="toSelect" class="w-full sm:w-64 p-4 bg-white/80 border border-slate-200 rounded-2xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-base font-medium shadow-sm">
+            <option value="decimal">Decimal</option>
+            <option value="binary" selected>Binary</option>
+            <option value="octal">Octal</option>
+            <option value="hex">Hex</option>
+            <option value="text">Text</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="mb-8">
+        <label id="asciiInputLabel" class="block text-slate-700 font-bold mb-3 ml-1">Enter Decimal Number :</label>
+        <textarea id="asciiInput" autocomplete="off" rows="3" class="w-full p-5 bg-white/80 border border-slate-200 rounded-2xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-lg shadow-sm transition-all resize-none" placeholder="Ketik atau tempel di sini..."></textarea>
+      </div>
+      
+      <div class="grid grid-cols-3 gap-4 mb-10">
+        <button onclick="swapFromTo()" class="py-4 border border-slate-200 bg-white/50 text-slate-700 rounded-2xl font-bold hover:bg-slate-100 active:scale-95 transition-all shadow-sm">Swap</button>
+        <button onclick="resetConverter()" class="py-4 border border-slate-200 bg-white/50 text-slate-600 rounded-2xl font-bold hover:bg-red-50 hover:text-red-600 hover:border-red-100 active:scale-95 transition-all shadow-sm">Reset</button>
+        <button onclick="convertASCII()" class="py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold shadow-lg shadow-emerald-500/20 active:scale-95 transition-all">Convert</button>
+      </div>
+
+      <div class="bg-slate-900/5 border border-dashed border-slate-200 rounded-3xl p-6 relative group overflow-hidden">
+        <p class="text-slate-400 font-bold text-xs uppercase tracking-wider mb-3">Output Result :</p>
+        <pre id="resultOutput" class="text-emerald-700 font-mono text-lg whitespace-pre-wrap break-all min-h-[80px]">Hasil akan muncul di sini...</pre>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function updateLabel() {
+      const from = document.getElementById('fromSelect').value;
+      const map = {
+        decimal: "Enter Decimal Number :",
+        binary: "Enter Binary Number :",
+        octal: "Enter Octal Number :",
+        hex: "Enter Hexadecimal :",
+        text: "Enter Text :"
+      };
+      document.getElementById('asciiInputLabel').textContent = map[from];
+    }
+
+    function swapFromTo() {
+      const from = document.getElementById('fromSelect');
+      const to = document.getElementById('toSelect');
+      [from.value, to.value] = [to.value, from.value];
+      updateLabel();
+    }
+
+    function resetConverter() {
+      document.getElementById('asciiInput').value = '';
+      const outputEl = document.getElementById('resultOutput');
+      outputEl.textContent = 'Hasil akan muncul di sini...';
+      outputEl.className = "text-emerald-700 font-mono text-lg whitespace-pre-wrap break-all min-h-[80px]";
+    }
+
+    function convertASCII() {
+      const input = document.getElementById('asciiInput').value.trim();
+      const from = document.getElementById('fromSelect').value;
+      const to = document.getElementById('toSelect').value;
+      const outputEl = document.getElementById('resultOutput');
+
+      if (!input) {
+        outputEl.textContent = "❌ Masukkan input terlebih dahulu!";
+        outputEl.className = "text-red-500 font-semibold text-base";
+        return;
+      }
+
+      let result = "";
+      outputEl.className = "text-slate-800 font-mono text-lg whitespace-pre-wrap break-all min-h-[80px]";
+
+      try {
+        if (from === "text") {
+          for (let char of input) {
+            let code = char.charCodeAt(0);
+            if (to === "decimal") result += code + " ";
+            else if (to === "binary") result += code.toString(2).padStart(8, '0') + " ";
+            else if (to === "octal") result += code.toString(8) + " ";
+            else if (to === "hex") result += code.toString(16).toUpperCase() + " ";
+            else if (to === "text") result += char;
+          }
+        } else {
+          const numbers = input.split(/\s+/).map(num => {
+            if (from === "decimal") return parseInt(num, 10);
+            if (from === "binary") return parseInt(num, 2);
+            if (from === "octal") return parseInt(num, 8);
+            if (from === "hex") return parseInt(num, 16);
+            return NaN;
+          });
+
+          for (let num of numbers) {
+            if (isNaN(num)) continue;
+            if (to === "text") result += String.fromCharCode(num);
+            else if (to === "decimal") result += num + " ";
+            else if (to === "binary") result += num.toString(2).padStart(8, '0') + " ";
+            else if (to === "octal") result += num.toString(8) + " ";
+            else if (to === "hex") result += num.toString(16).toUpperCase() + " ";
+          }
+        }
+
+        outputEl.textContent = result.trim() || "Tidak ada hasil";
+      } catch (err) {
+        outputEl.textContent = "❌ Input tidak valid!";
+        outputEl.className = "text-red-500 font-semibold text-base";
+      }
+    }
+
+    function toggleToolsDropdown() {
+      const menu = document.getElementById('toolsDropdownMenu');
+      const icon = document.getElementById('dropdownIcon');
+      menu.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.relative')) {
+        const menu = document.getElementById('toolsDropdownMenu');
+        const icon = document.getElementById('dropdownIcon');
+        if (menu) menu.classList.add('hidden');
+        if (icon) icon.classList.remove('rotate-180');
+      }
+    });
+
+    window.onload = () => {
+      updateLabel();
+      document.getElementById('asciiInput').focus();
+    };
+  </script>
+</body>
+</html>
