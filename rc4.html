@@ -30,7 +30,6 @@
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
     /* ---- SOLUSI AGAR MATA TIDAK DOUBLE ---- */
-    /* Menyembunyikan ikon mata bawaan dari browser Microsoft Edge & Chrome */
     input::-ms-reveal,
     input::-ms-clear {
       display: none !important;
@@ -81,7 +80,7 @@
       <span class="bg-gradient-to-r from-amber-50 to-orange-50 text-amber-800 px-5 py-2 rounded-full font-bold text-xs tracking-wider border border-amber-200/60 inline-flex items-center gap-2 shadow-sm">
         <i class="fas fa-lock text-amber-500 animate-pulse"></i> STREAM CIPHER CRYPTOGRAPHY
       </span>
-      <h2 class="text-3xl font-extrabold tracking-tight text-slate-800 mt-3">RC4 Encryption </h2>
+      <h2 class="text-3xl font-extrabold tracking-tight text-slate-800 mt-3">RC4 Encryption</h2>
     </div>
     
     <div class="glass p-6 md:p-8 rounded-[2.5rem] shadow-2xl shadow-slate-300/60 border border-white/60 grid md:grid-cols-2 gap-8 items-start relative overflow-hidden">
@@ -121,7 +120,16 @@
       <div class="space-y-5 bg-slate-950/5 p-6 rounded-3xl border border-dashed border-slate-200/80 flex flex-col justify-between h-full">
         <div>
           <div class="flex justify-between items-center mb-2 ml-1">
-            <label for="ciphertextInput" class="text-slate-500 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5"><i class="fas fa-hashtag text-[10px]"></i> Ciphertext :</label>
+            <div class="flex items-center gap-1.5">
+              <label for="ciphertextInput" class="text-slate-500 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5"><i class="fas fa-hashtag text-[10px]"></i> Ciphertext :</label>
+              <select id="outputFormat" onchange="convertCurrentCipher()" class="bg-transparent text-emerald-600 font-bold text-xs outline-none cursor-pointer border border-emerald-200/60 rounded px-1 py-0.5 hover:bg-white/80 transition-all">
+                <option value="hex">HEX</option>
+                <option value="oct">OCT</option>
+                <option value="bin">BIN</option>
+                <option value="dec">DEC</option>
+                <option value="sym">SYMBOL</option>
+              </select>
+            </div>
             <button onclick="copyToClipboard('ciphertextInput')" class="text-xs text-emerald-600 hover:text-emerald-700 font-bold transition flex items-center gap-1"><i class="fas fa-copy"></i> Copy</button>
           </div>
           <textarea id="ciphertextInput" autocomplete="off" rows="2" class="w-full p-4 bg-white/60 border border-slate-200 text-emerald-700 font-mono rounded-2xl focus:border-emerald-500 focus:bg-white outline-none text-base shadow-sm transition-all resize-none" placeholder="Hasil enkripsi..."></textarea>
@@ -144,6 +152,9 @@
   </div>
 
   <script>
+    // Variabel global untuk menampung string biner murni (raw raw data karakter) pasca-enkripsi RC4
+    let rawCipherString = "";
+
     // Fungsi Toggle Mata
     function toggleKeyVisibility() {
       const keyInput = document.getElementById('keyInput');
@@ -176,41 +187,96 @@
       return result;
     }
 
-    function toHex(str) {
-      return Array.from(str).map(char => char.charCodeAt(0).toString(16).padStart(2, '0')).join('');
-    }
-
-    function fromHex(hex) {
-      let str = '';
-      for (let i = 0; i < hex.length; i += 2) {
-        str += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+    // --- ENCODER FORMAT DARI STRING MURNI ---
+    function formatOutput(str, mode) {
+      if (!str) return "";
+      switch (mode) {
+        case 'hex':
+          return Array.from(str).map(char => char.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+        case 'oct':
+          return Array.from(str).map(char => char.charCodeAt(0).toString(8).padStart(3, '0')).join(' ');
+        case 'bin':
+          return Array.from(str).map(char => char.charCodeAt(0).toString(2).padStart(8, '0')).join(' ');
+        case 'dec':
+          return Array.from(str).map(char => char.charCodeAt(0).toString(10)).join(' ');
+        case 'sym':
+          return str;
+        default:
+          return str;
       }
-      return str;
     }
 
-    // Aksi tombol enkripsi/dekripsi
+    // --- DECODER FORMAT MENJADI STRING MURNI ---
+    function parseInput(formattedStr, mode) {
+      let cleanStr = formattedStr.trim();
+      if (!cleanStr) return "";
+      let tokens = cleanStr.split(/\s+/);
+      
+      switch (mode) {
+        case 'hex':
+          // Mendukung space-separated maupun string HEX rapat tanpa spasi
+          if (cleanStr.indexOf(' ') === -1 && cleanStr.length % 2 === 0) {
+            let res = "";
+            for (let i = 0; i < cleanStr.length; i += 2) {
+              res += String.fromCharCode(parseInt(cleanStr.substr(i, 2), 16));
+            }
+            return res;
+          }
+          return tokens.map(t => String.fromCharCode(parseInt(t, 16))).join('');
+        case 'oct':
+          return tokens.map(t => String.fromCharCode(parseInt(t, 8))).join('');
+        case 'bin':
+          return tokens.map(t => String.fromCharCode(parseInt(t, 2))).join('');
+        case 'dec':
+          return tokens.map(t => String.fromCharCode(parseInt(t, 10))).join('');
+        case 'sym':
+          return formattedStr;
+        default:
+          return formattedStr;
+      }
+    }
+
+    // Aksi tombol enkripsi
     function encryptRC4() {
       const key = document.getElementById('keyInput').value.trim();
       const msg = document.getElementById('messageInput').value;
       if (!key || !msg) return alert("Peringatan: Kolom Kunci dan Pesan wajib diisi!");
-      const encryptedHex = toHex(rc4(key, msg));
-      document.getElementById('ciphertextInput').value = encryptedHex;
+      
+      // Simpan hasil RC4 mentah ke global state
+      rawCipherString = rc4(key, msg);
+      
+      // Tampilkan berdasarkan format seleksi aktif saat ini
+      convertCurrentCipher();
+    }
+
+    // Mengubah tampilan Ciphertext di textarea sewaktu-waktu select dropdown diubah
+    function convertCurrentCipher() {
+      const format = document.getElementById('outputFormat').value;
+      document.getElementById('ciphertextInput').value = formatOutput(rawCipherString, format);
     }
 
     document.getElementById('plaintextInput').value = '';
+    
+    // Aksi tombol dekripsi
     function decryptRC4() {
       const key = document.getElementById('keyInput').value.trim();
-      const cipherHex = document.getElementById('ciphertextInput').value.trim();
-      if (!key || !cipherHex) return alert("Peringatan: Kolom Kunci dan Ciphertext wajib diisi!");
+      const cipherInput = document.getElementById('ciphertextInput').value;
+      const format = document.getElementById('outputFormat').value;
+      
+      if (!key || !cipherInput.trim()) return alert("Peringatan: Kolom Kunci dan Ciphertext wajib diisi!");
+      
       try {
-        const decrypted = rc4(key, fromHex(cipherHex));
+        // Parsing data input di kotak ciphertext sesuai aturan select format yang dipilih user
+        const decodedRawCipher = parseInput(cipherInput, format);
+        const decrypted = rc4(key, decodedRawCipher);
         document.getElementById('plaintextInput').value = decrypted;
       } catch(e) {
-        alert("Gagal Dekripsi! Pastikan format ciphertext berupa susunan kode HEX yang valid.");
+        alert("Gagal Dekripsi! Pastikan format ciphertext sesuai dengan tipe sistem bilangan (format) yang dipilih.");
       }
     }
 
     function clearInputs() {
+      rawCipherString = "";
       document.getElementById('messageInput').value = '';
       document.getElementById('keyInput').value = '';
       document.getElementById('ciphertextInput').value = '';

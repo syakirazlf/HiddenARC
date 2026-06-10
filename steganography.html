@@ -85,7 +85,7 @@
     
     <div class="grid md:grid-cols-2 gap-8 mb-8">
       <div class="glass p-8 rounded-[2.5rem] shadow-xl shadow-slate-200/50">
-        <h3 class="text-xl font-bold mb-6 text-slate-800 flex items-center gap-2"><i class="fas fa-key text-emerald-500"></i> Security Credentials</h3>
+        <h3 class="text-xl font-bold mb-6 text-slate-800 flex items-center gap-2"><i class="fas fa-key text-emerald-500"></i> Insert Password</h3>
         <div class="space-y-5">
           <div>
             <label class="block text-slate-600 font-semibold text-sm mb-2">Cryptography Password (A) <span class="text-emerald-500 text-xs">(8-32 Chars)</span></label>
@@ -120,7 +120,7 @@
     <div class="glass p-8 rounded-[2.5rem] shadow-xl shadow-slate-200/50">
       <div class="grid md:grid-cols-2 gap-8">
         <div>
-          <span class="block text-slate-700 font-bold mb-4 ml-1"><i class="fas fa-images text-emerald-500 mr-1"></i> Carrier Images Container</span>
+          <span class="block text-slate-700 font-bold mb-4 ml-1"><i class="fas fa-images text-emerald-500 mr-1"></i> Carrier Images </span>
           <div id="stegoCarriersList" class="border-2 border-dashed border-slate-200 bg-white/50 rounded-2xl h-64 p-4 overflow-auto custom-scrollbar flex flex-col gap-3">
              <p id="emptyCarrierText" class="text-slate-400 text-sm m-auto text-center">Belum ada gambar pembawa.<br>Klik "Add Carriers" di bawah.</p>
           </div>
@@ -167,9 +167,28 @@
     </div>
   </div>
 
+  <div id="settingModal" class="hidden fixed inset-0 bg-slate-950/40 backdrop-filter backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="glass border-slate-100 rounded-[2.5rem] p-8 max-w-md w-full mx-4 shadow-2xl animate-in zoom-in-95 duration-200">
+      <h3 class="text-xl font-bold mb-2 text-slate-800 flex items-center gap-2"><i class="fas fa-cog text-slate-600 animate-spin-slow"></i> LSB Parameters</h3>
+      <p id="settingTargetName" class="text-emerald-600 text-xs font-mono truncate mb-4"></p>
+      
+      <div class="mb-6">
+        <label class="block text-slate-600 font-semibold text-sm mb-2">Enter LSB bits allocation (1-4 bits):</label>
+        <input type="number" id="lsbBitsInput" min="1" max="4" value="1" class="w-full p-4 bg-white border border-slate-200 rounded-2xl focus:border-emerald-500 outline-none shadow-sm font-bold text-center text-lg">
+        <p class="text-slate-400 text-[11px] mt-1.5 leading-normal">Semakin besar jumlah bit alokasi, kapasitas penampungan data bertambah besar namun distorsi visual gambar akan sedikit meningkat.</p>
+      </div>
+
+      <div class="flex gap-3">
+        <button onclick="closeSettingModal()" class="flex-1 py-3.5 border border-slate-200 bg-white text-slate-600 rounded-2xl font-bold text-sm hover:bg-slate-50 transition">Cancel</button>
+        <button onclick="saveLsbSetting()" class="flex-1 py-3.5 bg-emerald-500 text-white rounded-2xl font-bold text-sm hover:bg-emerald-600 transition shadow-lg shadow-emerald-500/20">Save Option</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let selectedCarriers = [];
     let carrierImages = {};
+    let currentSettingFilename = null; // Menyimpan nama file carrier yang sedang dikonfigurasi
 
     function showToast(message, isError = false) {
       const toast = document.getElementById('toast');
@@ -229,18 +248,25 @@
           const carrier = { 
             name: file.name, 
             size: file.size,
-            sizeKB: (file.size / 1024).toFixed(1) + " KB" 
+            sizeKB: (file.size / 1024).toFixed(1) + " KB",
+            lsbBits: 1 // Nilai default alokasi bit adalah 1
           };
           selectedCarriers.push(carrier);
 
           const item = document.createElement('div');
           item.className = "flex justify-between items-center p-3.5 bg-white border border-slate-150 rounded-xl shadow-sm transition hover:bg-emerald-50/50 group";
+          item.setAttribute('data-filename', file.name);
           item.innerHTML = `
             <div class="truncate pr-4">
               <span class="font-bold text-sm text-slate-700 block truncate">${file.name}</span>
-              <span class="text-xs text-slate-400 font-medium">${carrier.sizeKB}</span>
+              <span class="text-xs text-slate-400 font-medium">${carrier.sizeKB} <span class="ml-2 text-emerald-600 font-semibold id-lsb-badge">(LSB: ${carrier.lsbBits} bit)</span></span>
             </div>
-            <button onclick="removeCarrier(this, '${file.name}')" class="text-slate-400 hover:text-red-500 w-8 h-8 rounded-lg hover:bg-red-50 transition flex items-center justify-center text-lg">×</button>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openSettingModal('${file.name}')" type="button" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-lg hover:bg-slate-100 transition flex items-center justify-center text-base">
+                <i class="fas fa-cog"></i>
+              </button>
+              <button onclick="removeCarrier(this, '${file.name}')" type="button" class="text-slate-400 hover:text-red-500 w-8 h-8 rounded-lg hover:bg-red-50 transition flex items-center justify-center text-lg">×</button>
+            </div>
           `;
           list.appendChild(item);
           updateSelectedOptions();
@@ -252,11 +278,51 @@
     function removeCarrier(btn, filename) {
       delete carrierImages[filename];
       selectedCarriers = selectedCarriers.filter(c => c.name !== filename);
-      btn.parentElement.remove();
+      btn.parentElement.parentElement.remove();
       if(selectedCarriers.length === 0){
         const list = document.getElementById('stegoCarriersList');
         list.innerHTML = `<p id="emptyCarrierText" class="text-slate-400 text-sm m-auto text-center">Belum ada gambar pembawa.<br>Klik "Add Carriers" di bawah.</p>`;
       }
+      updateSelectedOptions();
+    }
+
+    function openSettingModal(filename) {
+      const carrier = selectedCarriers.find(c => c.name === filename);
+      if (!carrier) return;
+      currentSettingFilename = filename;
+      document.getElementById('settingTargetName').textContent = `Asset: ${filename}`;
+      document.getElementById('lsbBitsInput').value = carrier.lsbBits;
+      document.getElementById('settingModal').classList.remove('hidden');
+    }
+
+    function closeSettingModal() {
+      document.getElementById('settingModal').classList.add('hidden');
+      currentSettingFilename = null;
+    }
+
+    function saveLsbSetting() {
+      const bitsInput = parseInt(document.getElementById('lsbBitsInput').value);
+      if (isNaN(bitsInput) || bitsInput < 1 || bitsInput > 4) {
+        alert("Mohon masukkan nilai alokasi bit antara 1 sampai 4!");
+        return;
+      }
+
+      const carrier = selectedCarriers.find(c => c.name === currentSettingFilename);
+      if (carrier) {
+        carrier.lsbBits = bitsInput;
+        
+        // Memperbarui visual informasi label teks LSB bit di kontainer list
+        const items = document.getElementById('stegoCarriersList').children;
+        for (let item of items) {
+          if (item.getAttribute('data-filename') === currentSettingFilename) {
+            const badge = item.querySelector('.id-lsb-badge');
+            if (badge) badge.textContent = `(LSB: ${bitsInput} bit)`;
+            break;
+          }
+        }
+        showToast(`Configuration saved for ${carrier.lsbBits} bit allocation`);
+      }
+      closeSettingModal();
       updateSelectedOptions();
     }
 
@@ -276,7 +342,7 @@
         html += `<p class="text-red-400 italic">No image assets loaded</p>`;
       } else {
         html += `<ul class="space-y-1 font-medium text-slate-700">`;
-        selectedCarriers.forEach(c => html += `<li class="truncate flex items-center gap-1.5"><i class="fas fa-image text-emerald-500"></i> ${c.name}</li>`);
+        selectedCarriers.forEach(c => html += `<li class="truncate flex items-center justify-between gap-1.5"><span><i class="fas fa-image text-emerald-500"></i> ${c.name}</span> <span class="text-emerald-600 font-mono text-[10px] bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/50 font-bold">${c.lsbBits}-bit LSB</span></li>`);
         html += `</ul>`;
       }
       html += `</div>`;
@@ -293,12 +359,9 @@
       updateBytesInfo();
     }
 
-    // UPDATE: Fungsi ini sekarang menghitung dan menampilkan volume dalam satuan "bytes" secara murni
     function updateBytesInfo() {
       let total = 0;
       selectedCarriers.forEach(c => total += c.size);
-      
-      // Menampilkan angka bytes dengan format ribuan indonesia (contoh: 1.024 bytes)
       document.getElementById('selectedBytes').textContent = total.toLocaleString('id-ID') + " bytes";
     }
 
@@ -307,8 +370,10 @@
       const message = document.getElementById('stegoTarget').value.trim();
       if (!message) return showToast("❌ Masukkan hidden message terlebih dahulu!", true);
 
-      const carrierName = selectedCarriers[0].name;
+      const carrier = selectedCarriers[0];
+      const carrierName = carrier.name;
       const imgSrc = carrierImages[carrierName];
+      const lsbBits = carrier.lsbBits; // Dinamis berdasarkan setting (1-4)
 
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -321,21 +386,39 @@
 
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imgData.data;
+        
+        // Mengubah string pesan menjadi array biner utuh
         let msg = message + "\0";
-        let msgIndex = 0;
+        let bitString = "";
+        for (let i = 0; i < msg.length; i++) {
+          let bin = msg.charCodeAt(i).toString(2);
+          while (bin.length < 8) bin = "0" + bin;
+          bitString += bin;
+        }
 
-        for (let i = 0; i < data.length && msgIndex < msg.length; i += 4) {
-          if (msgIndex < msg.length) {
-            data[i]   = (data[i]   & 0xFE) | ((msg.charCodeAt(msgIndex) >> 7) & 1);
-            data[i+1] = (data[i+1] & 0xFE) | ((msg.charCodeAt(msgIndex) >> 6) & 1);
-            data[i+2] = (data[i+2] & 0xFE) | ((msg.charCodeAt(msgIndex) >> 5) & 1);
-            msgIndex++;
+        let bitIndex = 0;
+        // Mask bit dinamis untuk membersihkan bagian ujung bit pixel lama
+        const mask = (0xFF << lsbBits) & 0xFF; 
+
+        for (let i = 0; i < data.length && bitIndex < bitString.length; i++) {
+          // Lewati urutan kanal Alpha (setiap indeks kelipatan ke-4 dari array piksel data)
+          if ((i + 1) % 4 === 0) continue; 
+
+          if (bitIndex < bitString.length) {
+            // Ambil potongan bit sebanyak jumlah lsbBits yang dikonfigurasi
+            let bitsToHideStr = bitString.substr(bitIndex, lsbBits);
+            while (bitsToHideStr.length < lsbBits) bitsToHideStr += "0"; // Padding sisa jika kurang
+            let bitsToHide = parseInt(bitsToHideStr, 2);
+
+            // Ganti bagian LSB dari byte piksel gambar
+            data[i] = (data[i] & mask) | bitsToHide;
+            bitIndex += lsbBits;
           }
         }
 
         ctx.putImageData(imgData, 0, 0);
         const link = document.createElement('a');
-        link.download = 'stego_' + carrierName;
+        link.download = carrierName; 
         link.href = canvas.toDataURL('image/png');
         link.click();
 
